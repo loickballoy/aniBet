@@ -32,8 +32,9 @@ def matches_answer(user_input: str, expected: str) -> bool:
         value = "".join(
             char for char in value
             if unicodedata.category(char) != "Mn"
+            and not unicodedata.category(char).startswith("P")
         )
-        return value.lower().strip()
+        return " ".join(value.lower().split())
 
     user_input = normalize(user_input)
     expected = expected.strip()
@@ -47,15 +48,18 @@ def matches_answer(user_input: str, expected: str) -> bool:
     main_name = match.group(1)
     aliases = match.group(2)
 
-    # "Ichigo Kurosaki" -> "ichigo", "kurosaki"
+    # Le nom complet est toujours accepté, même s'il fait une ou deux lettres.
+    if user_input == normalize(main_name):
+        return True
+
+    # "Ichigo Kurosaki" -> "ichigo", "kurosaki" (un prénom ou un nom seul)
     name_parts = [
         normalize(part)
         for part in main_name.split()
-        if len(part.strip()) >= 3
     ]
 
     # L'utilisateur peut donner le prénom OU le nom
-    if user_input in name_parts:
+    if user_input and user_input in [part for part in name_parts if len(part) >= 3]:
         return True
 
      # "Trafalgar D. Water Law, Tra-Guy"
